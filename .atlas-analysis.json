@@ -1,0 +1,126 @@
+{
+  "projectType": "general",
+  "projectName": "Agent Volumes",
+  "projectDescription": "A standard for packaging, distributing, and installing components for AI agent runtimes — analogous to npm or PyPI but specialized for agent systems.",
+  "theme": "sequoia",
+  "primaryColor": "#2563EB",
+  "lightColor": "#EFF6FF",
+  "darkColor": "#1E3A8A",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Specification",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "introduction",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/package-identity",
+              "concepts/volume-manifest",
+              "concepts/component-types",
+              "concepts/component-export",
+              "concepts/cross-runtime-compatibility"
+            ]
+          },
+          {
+            "group": "Security & Integrity",
+            "pages": [
+              "security/content-integrity",
+              "security/trust-supply-chain"
+            ]
+          },
+          {
+            "group": "Package Roles",
+            "pages": [
+              "package-roles"
+            ]
+          },
+          {
+            "group": "Conformance",
+            "pages": [
+              "conformance"
+            ]
+          },
+          {
+            "group": "Design",
+            "pages": [
+              "design-principles"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Registry API",
+        "groups": [
+          {
+            "group": "API Reference",
+            "pages": [
+              "api/overview",
+              "api/publish",
+              "api/fetch",
+              "api/unpublish",
+              "api/search",
+              "api/advisories",
+              "api/authentication",
+              "api/rate-limiting"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Reference",
+        "groups": [
+          {
+            "group": "Appendix",
+            "pages": [
+              "reference/toml-schema",
+              "reference/glossary"
+            ]
+          },
+          {
+            "group": "Decision Records",
+            "pages": [
+              "decisions/purl-identity-scheme",
+              "decisions/toml-manifest-format",
+              "decisions/six-component-types",
+              "decisions/hybrid-registry-architecture"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "purl-compatible package identity scheme with `shelf` type for supply chain interoperability",
+    "TOML-based volume manifest (`volume.toml`) analogous to Cargo.toml or pyproject.toml",
+    "Six distinct component types: Agent, Skill, Command, Tool, Hook, MCP Server",
+    "Cross-runtime compatibility declarations for Claude Code, Cursor, Gemini, OpenCode, and more",
+    "Content integrity via SHA-256 content hashing for tamper-proof distribution",
+    "Trust and supply chain model with publisher verification levels and security advisories",
+    "Hybrid registry architecture supporting both CDN-hosted and Git-backed content delivery",
+    "Single-version dependency resolution preventing conflicting agent component behaviors"
+  ],
+  "publicApiSurface": [
+    "POST /api/v1/volumes/{name} — Publish a volume",
+    "POST /api/v1/volumes/@{scope}/{name} — Publish a scoped volume",
+    "GET /api/v1/volumes/{name}/{version} — Fetch volume metadata and download URL",
+    "GET /api/v1/volumes/@{scope}/{name}/{version} — Fetch scoped volume metadata",
+    "GET /api/v1/search?q=&type=&runtime=&provider= — Search and discover volumes",
+    "GET /api/v1/advisories?volume={name} — List security advisories",
+    "GET /api/v1/advisories/{advisory-id} — Get a specific advisory",
+    "POST /api/v1/advisories — Create a security advisory (admin only)",
+    "volume.toml [volume] — Package metadata and identity",
+    "volume.toml [[components]] — Component declarations",
+    "volume.toml [dependencies] — Volume-level dependency declarations",
+    "volume.toml [component-dependencies] — Component-level dependency declarations",
+    "volume.toml [[runtimes]] — Runtime compatibility declarations",
+    "volume.toml [permissions] — Permission declarations",
+    "volume.toml [provenance] — Build provenance attestation"
+  ]
+}
