@@ -1,0 +1,58 @@
+---
+title: Search and Discovery
+description: Search the bibliotheca index for volumes by keyword, component type, runtime, provider, and more.
+---
+
+## Endpoint
+
+```
+GET /api/v1/search
+```
+
+## Query Parameters
+
+<ParamField query="q" type="string">
+  Full-text search query. Matches against volume names, descriptions, and keywords.
+</ParamField>
+
+<ParamField query="type" type="string">
+  Filter by component type. One of: `agent`, `skill`, `command`, `tool`, `hook`, `mcp-server`.
+</ParamField>
+
+<ParamField query="runtime" type="string">
+  Filter by declared runtime compatibility (e.g., `claude-code`, `opencode`, `cursor`, `codex`, `gemini`, `openai-agents`, `generic-mcp`, `generic-cli`).
+</ParamField>
+
+<ParamField query="provider" type="string">
+  Filter by declared provider integration (e.g., `github`, `slack`, `postgres`, `aws`).
+</ParamField>
+
+<ParamField query="domain" type="string">
+  Filter by domain or subject area.
+</ParamField>
+
+<ParamField query="keyword" type="string">
+  Filter by a specific keyword declared in `volume.toml`.
+</ParamField>
+
+<ParamField query="publisher" type="string">
+  Filter by publisher identifier or scope.
+</ParamField>
+
+<ParamField query="limit" type="integer">
+  Maximum number of results to return. Default: `20`.
+</ParamField>
+
+<ParamField query="offset" type="integer">
+  Pagination offset. Default: `0`.
+</ParamField>
+
+## Example
+
+Search for MCP server volumes compatible with `claude-code` from the `acme` publisher:
+
+```bash
+curl "https://registry.example.com/api/v1/search?q=research&type=mcp-server&runtime=claude-code&publisher=acme&limit=20&offset=0"
+```
+
+Search does not require authentication.

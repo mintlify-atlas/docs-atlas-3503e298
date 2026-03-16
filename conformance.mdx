@@ -1,0 +1,63 @@
+---
+title: Conformance
+description: Normative requirements for conforming bibliothecas and clients implementing the Agent Volumes standard.
+---
+
+This section specifies the normative requirements for implementations of the Agent Volumes standard. The key words **MUST**, **SHOULD**, and **MAY** are interpreted as described in [RFC 2119](https://www.ietf.org/rfc/rfc2119.txt).
+
+<Tabs>
+  <Tab title="Bibliotheca">
+    A **conforming bibliotheca** is a registry that hosts and serves volumes in compliance with this specification.
+
+    ### MUST
+
+    A conforming bibliotheca MUST:
+
+    1. Accept and serve volumes with valid `volume.toml` manifests (§3).
+    2. Implement the Registry API endpoints (§9.2).
+    3. Enforce version immutability — once published, a version's content MUST NOT change.
+    4. Compute and store content hashes (SHA-256) for all published volumes (§7).
+    5. Support the package identity scheme (§2) — both scoped and scopeless identifiers.
+    6. Expose search and discovery endpoints (§9.3).
+
+    ### SHOULD
+
+    A conforming bibliotheca SHOULD:
+
+    1. Implement security advisory tracking (§9.4).
+    2. Support provenance attestation verification (§8.2).
+    3. Enforce publisher verification levels (§8.1).
+    4. Implement rate limiting (§9.6).
+
+    ### MAY
+
+    A conforming bibliotheca MAY:
+
+    1. Support scopeless identifiers for curated namespaces.
+    2. Automatically assign `trusted` status to curated volumes.
+    3. Serve content via CDN in addition to or instead of Git references.
+    4. Define additional metadata fields beyond those specified here.
+  </Tab>
+  <Tab title="Client">
+    A **conforming client** is a tool (such as a CLI or runtime) that installs, resolves, and verifies volumes in compliance with this specification.
+
+    ### MUST
+
+    A conforming client MUST:
+
+    1. Parse `volume.toml` manifests (§3).
+    2. Enforce single-version resolution — reject dependency graphs requiring multiple versions of the same volume (§3.6.3).
+    3. Verify content hashes after download (§7.3).
+    4. Support both CDN and Git-backed content delivery.
+    5. Support both scoped and scopeless volume identifiers.
+
+    ### SHOULD
+
+    A conforming client SHOULD:
+
+    1. Produce a lockfile for reproducible installations.
+    2. Check security advisories on install.
+    3. Warn on permission escalation.
+    4. Support frozen installs for CI environments.
+  </Tab>
+</Tabs>

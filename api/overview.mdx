@@ -1,0 +1,55 @@
+---
+title: API Overview
+description: Architecture and endpoint overview for the Agent Volumes Registry API.
+---
+
+A conforming bibliotheca exposes an HTTP API for volume operations. Bibliothecas MAY deliver content via CDN (for curated, immutable volumes) or via Git references (for community-hosted volumes).
+
+## Architecture
+
+```text
+                        ┌──────────────────────────────┐
+                        │  Bibliotheca (Registry)      │
+                        │  metadata, search, advisories│
+                        └──────────────┬───────────────┘
+                                       │
+                       ┌───────────────┼───────────────┐
+                       ▼                               ▼
+             ┌──────────────────┐           ┌───────────────────────┐
+             │  CDN Content     │           │  Git-Backed Content   │
+             │  (immutable)     │           │  (community)          │
+             └──────────────────┘           └───────────────────────┘
+```
+
+## Content Delivery Models
+
+<CardGroup cols={2}>
+  <Card title="CDN" icon="cloud">
+    Registry-hosted immutable archives. Integrity is registry-guaranteed. Best suited for curated, vetted volumes.
+  </Card>
+  <Card title="Git-backed" icon="git-branch">
+    Content hosted in Git repositories, referenced by tag or SHA. Integrity is content-hash verified. Best suited for community contributions.
+  </Card>
+</CardGroup>
+
+| Model | Description | Integrity | Use case |
+| --- | --- | --- | --- |
+| **CDN** | Registry-hosted immutable archives | Registry-guaranteed | Curated, vetted volumes |
+| **Git-backed** | Content hosted in Git repositories, referenced by tag or SHA | Content-hash verified | Community contributions |
+
+## Available Endpoints
+
+| Endpoint | Method | Description |
+| --- | --- | --- |
+| [`/api/v1/volumes/{name}`](/api/publish) | `POST` | Publish a new volume version (scopeless) |
+| [`/api/v1/volumes/@{scope}/{name}`](/api/publish) | `POST` | Publish a new volume version (scoped) |
+| [`/api/v1/volumes/{name}/{version}`](/api/fetch) | `GET` | Fetch volume metadata and download info (scopeless) |
+| [`/api/v1/volumes/@{scope}/{name}/{version}`](/api/fetch) | `GET` | Fetch volume metadata and download info (scoped) |
+| [`/api/v1/search`](/api/search) | `GET` | Search the bibliotheca index for volumes |
+| [`/api/v1/advisories`](/api/advisories) | `GET` | List security advisories for a volume |
+| [`/api/v1/advisories/{advisory-id}`](/api/advisories) | `GET` | Fetch a specific security advisory |
+| [`/api/v1/advisories`](/api/advisories) | `POST` | Create a security advisory (admin only) |
+
+## Authentication
+
+Some operations require authentication via a Bearer token. Read-only operations (search, fetch, download) do not require authentication. See the [Authentication](/api/authentication) page for the full list of requirements and token format details.

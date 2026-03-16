@@ -1,0 +1,70 @@
+---
+title: "ADR-0002: TOML Volume Manifest"
+description: Decision record for using TOML as the volume manifest format.
+---
+
+<Note>Status: Accepted</Note>
+
+## Context and problem statement
+
+Volumes need a package-level manifest file declaring metadata, components, dependencies, and compatibility. Which file format should `volume.toml` use? The format must coexist with SKILL.md YAML frontmatter (per Agent Skills specification) at the component level.
+
+## Decision drivers
+
+- Human readability and writability (manifests are hand-edited)
+- Comment support (critical for documenting manifest fields)
+- Ecosystem precedent for package manifests
+- Tooling maturity in Node.js/Bun and Python
+- Consistency with existing component-level YAML frontmatter
+
+## Considered options
+
+- YAML (`volume.yaml`)
+- TOML (`volume.toml`)
+- JSON (`volume.json`)
+
+## Decision outcome
+
+Chosen option: **TOML**, because it is the format specifically designed for configuration and package manifests, validated by Cargo (Rust) and pyproject.toml (Python) — the two most modern package ecosystems. TOML's explicit typing, comment support, and clean table syntax make it optimal for package manifests.
+
+### Consequences
+
+- ✓ Good — TOML is purpose-built for configuration — no ambiguity traps (unlike YAML's "Norway problem")
+- ✓ Good — Cargo.toml and pyproject.toml provide proven precedent for this exact use case
+- ✓ Good — comment support enables inline documentation of manifest fields
+- ○ Neutral — introduces a second format alongside YAML (SKILL.md frontmatter uses YAML)
+- ✗ Bad — TOML has slightly less Node.js tooling than YAML or JSON (mitigated by `smol-toml` and similar libraries)
+
+## Pros and cons of each option
+
+<Tabs>
+  <Tab title="YAML">
+    **`volume.yaml`**
+
+    - ✓ Good — consistent with SKILL.md frontmatter format
+    - ✓ Good — `yaml` package already in project dependencies
+    - ✓ Good — supports comments and multi-line strings
+    - ✗ Bad — indentation-sensitive (error-prone for complex manifests)
+    - ✗ Bad — YAML 1.2 has notorious edge cases (`NO` → false, `3.10` → float)
+    - ✗ Bad — overly permissive — multiple ways to express the same structure
+  </Tab>
+  <Tab title="TOML">
+    **`volume.toml`**
+
+    - ✓ Good — designed for configuration files — no ambiguity
+    - ✓ Good — Cargo.toml and pyproject.toml validate it for package manifests
+    - ✓ Good — supports comments
+    - ✓ Good — explicit about types (strings, integers, booleans, arrays, tables)
+    - ○ Neutral — `[[array_of_tables]]` syntax has a learning curve
+    - ✗ Bad — deeply nested structures can be awkward (mitigated by flat manifest design)
+  </Tab>
+  <Tab title="JSON">
+    **`volume.json`**
+
+    - ✓ Good — universal parsing support (built-in everywhere)
+    - ✓ Good — JSON Schema provides strong validation
+    - ✗ Bad — no comment support (critical weakness for manifests)
+    - ✗ Bad — verbose (quotes on all keys, no trailing commas)
+    - ✗ Bad — npm's package.json proves the pain of comment-less manifests (frequent workarounds)
+  </Tab>
+</Tabs>

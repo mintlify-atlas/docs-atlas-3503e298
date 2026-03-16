@@ -1,0 +1,108 @@
+---
+title: Package Roles
+description: "The four package roles that describe the primary purpose of a volume: component, plugin, provider, and meta."
+---
+
+Every volume declares a primary `role` in its `volume.toml` manifest. The role communicates the volume's intended purpose and structure to clients, runtimes, and humans browsing a bibliotheca.
+
+```toml
+[volume]
+role = "plugin"
+secondary-roles = ["provider"]
+```
+
+A volume has one primary role and MAY declare additional `secondary-roles`.
+
+<CardGroup cols={2}>
+  <Card title="component" icon="puzzle-piece">
+    One primary component. The most common type.
+  </Card>
+  <Card title="plugin" icon="plug">
+    Multiple components extending a runtime in a specific domain.
+  </Card>
+  <Card title="provider" icon="cloud">
+    Integrations with one or more external services.
+  </Card>
+  <Card title="meta" icon="layer-group">
+    A dependency bundle with no components of its own.
+  </Card>
+</CardGroup>
+
+## Component package
+
+`role = "component"` — A volume that exports exactly one primary component. This is the most common package type. A component package is typically a focused, single-purpose capability.
+
+**Example:** `git-master` — a single-skill volume.
+
+```toml
+[volume]
+schema = 1
+name = "git-master"
+version = "1.0.0"
+description = "Advanced Git workflows"
+license = "MIT"
+role = "component"
+
+[[components]]
+type = "skill"
+name = "git-master"
+entrypoint = "./SKILL.md"
+```
+
+## Plugin package
+
+`role = "plugin"` — A volume that exports multiple components extending a runtime in a specific domain. Plugin packages bundle related capabilities that work together.
+
+**Example:** `research-agent-pack` — a plugin with a literature review agent, summarization skill, arXiv search tool, and an MCP server.
+
+```toml
+[volume]
+schema = 1
+name = "research-agent-pack"
+version = "1.4.0"
+description = "Research assistant plugin with literature analysis tools"
+license = "Apache-2.0"
+role = "plugin"
+```
+
+## Provider package
+
+`role = "provider"` — A volume that integrates with one or more external services, typically bundling tools and MCP servers that expose that service's capabilities to agent runtimes.
+
+**Example:** `github-provider` — tools and an MCP server for GitHub.
+
+```toml
+[volume]
+schema = 1
+name = "github-provider"
+version = "2.1.0"
+description = "GitHub integration: tools and MCP server"
+license = "MIT"
+role = "provider"
+providers = ["github"]
+```
+
+## Meta package
+
+`role = "meta"` — A volume that contains no components itself, but declares dependencies on other volumes. Meta packages let users install a curated collection of volumes with a single install command.
+
+**Example:** `devops-essentials` — depends on `git-master`, `ci-triage`, and `code-reviewer`.
+
+```toml
+[volume]
+schema = 1
+name = "devops-essentials"
+version = "1.0.0"
+description = "Essential DevOps volumes: git, CI triage, and code review"
+license = "MIT"
+role = "meta"
+
+[dependencies]
+"git-master" = "^1.0.0"
+"ci-triage" = "^2.0.0"
+"code-reviewer" = "^1.5.0"
+```
+
+<Note>
+  Meta packages MUST NOT declare `[[components]]`. The `[[components]]` table is required for all other roles (component, plugin, provider) but is omitted entirely for meta packages.
+</Note>

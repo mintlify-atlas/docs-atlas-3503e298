@@ -1,0 +1,119 @@
+---
+title: Fetch Volume Metadata
+description: Retrieve volume metadata and download information for a specific version.
+---
+
+## Endpoint
+
+```
+GET /api/v1/volumes/{name}/{version}
+GET /api/v1/volumes/@{scope}/{name}/{version}
+```
+
+### Path Parameters
+
+<ParamField path="scope" type="string">
+  The publisher scope (e.g., `acme` for `@acme/my-volume`). Required only for scoped volumes.
+</ParamField>
+
+<ParamField path="name" type="string" required>
+  The volume name.
+</ParamField>
+
+<ParamField path="version" type="string" required>
+  The SemVer version string (e.g., `1.4.0`).
+</ParamField>
+
+## Response
+
+The response format depends on how the bibliotheca delivers the volume's content.
+
+<Tabs>
+  <Tab title="CDN-hosted">
+    Returned when the bibliotheca serves content from a CDN. The `dist.tarball` field contains the direct download URL for the volume archive.
+
+    ```json
+    {
+      "name": "research-agent-pack",
+      "version": "1.4.0",
+      "integrity": "sha256:a3f2b8c...",
+      "dist": {
+        "tarball": "https://cdn.example.com/volumes/research-agent-pack/1.4.0.tar.gz",
+        "source": "cdn"
+      }
+    }
+    ```
+
+    <ResponseField name="name" type="string">
+      The volume name.
+    </ResponseField>
+
+    <ResponseField name="version" type="string">
+      The SemVer version string.
+    </ResponseField>
+
+    <ResponseField name="integrity" type="string">
+      The content hash in `sha256:<hex>` format. Clients MUST verify this after download.
+    </ResponseField>
+
+    <ResponseField name="dist.tarball" type="string">
+      URL to the immutable volume archive hosted on the CDN.
+    </ResponseField>
+
+    <ResponseField name="dist.source" type="string">
+      Delivery model indicator. Value is `"cdn"` for CDN-hosted volumes.
+    </ResponseField>
+  </Tab>
+  <Tab title="Git-backed">
+    Returned when the bibliotheca references content in a Git repository. The `dist.git` and `dist.ref` fields identify the exact commit or tag.
+
+    ```json
+    {
+      "name": "@acme/my-skill",
+      "version": "0.5.0",
+      "integrity": "sha256:9d1e4f7...",
+      "dist": {
+        "git": "https://github.com/acme/my-skill.git",
+        "ref": "v0.5.0",
+        "source": "git"
+      }
+    }
+    ```
+
+    <ResponseField name="name" type="string">
+      The volume name, including scope if applicable.
+    </ResponseField>
+
+    <ResponseField name="version" type="string">
+      The SemVer version string.
+    </ResponseField>
+
+    <ResponseField name="integrity" type="string">
+      The content hash in `sha256:<hex>` format. Clients MUST verify this after cloning.
+    </ResponseField>
+
+    <ResponseField name="dist.git" type="string">
+      URL to the Git repository containing the volume source.
+    </ResponseField>
+
+    <ResponseField name="dist.ref" type="string">
+      The Git tag or SHA that identifies this version.
+    </ResponseField>
+
+    <ResponseField name="dist.source" type="string">
+      Delivery model indicator. Value is `"git"` for Git-backed volumes.
+    </ResponseField>
+  </Tab>
+</Tabs>
+
+## Example
+
+```bash
+curl https://registry.example.com/api/v1/volumes/@acme/research-agent-pack/1.4.0
+```
+
+Scopeless volume:
+
+```bash
+curl https://registry.example.com/api/v1/volumes/research-agent-pack/1.4.0
+```

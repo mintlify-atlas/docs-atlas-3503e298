@@ -1,0 +1,57 @@
+---
+title: Publish a Volume
+description: Publish a new volume version to a conforming bibliotheca.
+---
+
+## Endpoint
+
+Publishing supports both scoped and scopeless volume identifiers.
+
+```
+POST /api/v1/volumes/{name}
+POST /api/v1/volumes/@{scope}/{name}
+```
+
+### Path Parameters
+
+<ParamField path="scope" type="string">
+  The publisher scope (e.g., `acme` for `@acme/my-volume`). Lowercase alphanumeric and hyphens, 1–64 characters. Required only for scoped volumes.
+</ParamField>
+
+<ParamField path="name" type="string" required>
+  The volume name. Lowercase alphanumeric and hyphens, 1–128 characters.
+</ParamField>
+
+## Request Headers
+
+| Header | Value | Required |
+| --- | --- | --- |
+| `Authorization` | `Bearer <token>` | Yes |
+| `Content-Type` | `application/octet-stream` | Yes |
+
+## Requirements
+
+- The publisher MUST own the scope (for scoped volumes) or the scopeless name.
+- The content hash is computed server-side at publish time.
+
+<Warning>
+  **Version immutability:** Once a version is published, its content MUST NOT change. Publishing the same version a second time is not permitted.
+</Warning>
+
+## Example
+
+```bash
+curl -X POST https://registry.example.com/api/v1/volumes/@acme/research-agent-pack \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/octet-stream" \
+  --data-binary @research-agent-pack-1.4.0.tar.gz
+```
+
+For a scopeless volume:
+
+```bash
+curl -X POST https://registry.example.com/api/v1/volumes/search-toolkit \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/octet-stream" \
+  --data-binary @search-toolkit-2.0.0.tar.gz
+```

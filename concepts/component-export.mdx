@@ -1,0 +1,69 @@
+---
+title: Component Export System
+description: How volumes declare and export components using volume.toml and standardized directory conventions.
+---
+
+Volumes export components by declaring them in `volume.toml` and placing their entrypoint files at the declared paths.
+
+## Export model
+
+Three rules govern the export model:
+
+1. Every exported component must be listed in `volume.toml` under `[[components]]`.
+2. Every declared component must have a valid entrypoint file at the specified path.
+3. Component names must be unique within a volume (across all types).
+
+## Directory convention
+
+The following layout is recommended for volumes:
+
+```
+volume-root/
+├── volume.toml
+├── README.md
+├── LICENSE
+├── agents/
+├── skills/
+├── commands/
+├── tools/
+├── hooks/
+├── mcp/
+└── scripts/
+```
+
+<Tip>
+Following this convention makes volumes easier to navigate and tools easier to author. The layout is a recommendation, not a requirement — the authoritative source for component locations is always the `entrypoint` field in `volume.toml`.
+</Tip>
+
+## Entrypoint resolution
+
+When resolving metadata for a component, the following precedence applies:
+
+| Field source                         | Precedence                                                  |
+| ------------------------------------ | ----------------------------------------------------------- |
+| `volume.toml` `[[components]]` entry | Highest — authoritative for package-level metadata          |
+| Entrypoint frontmatter               | Second — authoritative for component-level content metadata |
+| Inferred defaults                    | Lowest                                                      |
+
+## Single-component volumes
+
+For volumes that export exactly one component, the `volume.toml` can be minimal. The convention is to name the component the same as the volume and place the entrypoint at the root of the volume:
+
+```toml
+[volume]
+schema = 1
+name = "git-master"
+version = "1.0.0"
+description = "Advanced Git workflows"
+license = "MIT"
+role = "component"
+
+[[components]]
+type = "skill"
+name = "git-master"
+entrypoint = "./SKILL.md"
+```
+
+<Note>
+A single SKILL.md combined with a minimal `volume.toml` like the above is a valid, fully conforming volume. This enables incremental adoption without requiring a complex directory structure.
+</Note>

@@ -1,0 +1,35 @@
+---
+title: Unpublish a Volume
+description: Remove a published volume version within the grace window or via security advisory.
+---
+
+Bibliothecas SHOULD allow publishers to remove a volume version under specific conditions. The unpublish policy is designed to balance publisher control with ecosystem stability.
+
+## Grace Window
+
+A bibliotheca SHOULD allow unpublishing within a grace window after initial publication, provided no dependents exist. The RECOMMENDED grace window is **72 hours**.
+
+If other published volumes depend on the version being removed, the unpublish request SHOULD be rejected even within the grace window.
+
+## Post-Grace-Window Removal
+
+<Warning>
+  After the grace window has elapsed, removal SHOULD require a security advisory and is an admin action. Arbitrary removal of versions that dependents may rely on is not permitted.
+</Warning>
+
+Post-grace-window removal requires:
+
+1. A security advisory documenting the reason for removal (see [Security Advisories](/api/advisories)).
+2. Admin authorization on the bibliotheca.
+
+## Tombstoning
+
+<Warning>
+  Unpublished version numbers SHOULD be tombstoned — they are permanently reserved and cannot be reused. A future publish of the same volume MUST use a new version number.
+</Warning>
+
+Tombstoning prevents version number reuse, which could cause clients with cached metadata to install different content than originally resolved.
+
+## Authentication
+
+Unpublishing requires authentication with a Bearer token and proof of ownership over the scope or name being unpublished. See [Authentication](/api/authentication) for details.

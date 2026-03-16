@@ -1,0 +1,97 @@
+---
+title: Security Advisories
+description: Query and manage security advisories for published volumes.
+---
+
+Bibliothecas SHOULD implement security advisory tracking. Advisories document known vulnerabilities in published volumes and direct users to fixed versions.
+
+## Endpoints
+
+### List advisories for a volume
+
+```
+GET /api/v1/advisories?volume={name}
+```
+
+Returns all advisories affecting the specified volume. No authentication required.
+
+### Fetch a specific advisory
+
+```
+GET /api/v1/advisories/{advisory-id}
+```
+
+<ParamField path="advisory-id" type="string" required>
+  The advisory identifier (e.g., `BIBSEC-2026-001`).
+</ParamField>
+
+No authentication required.
+
+### Create an advisory
+
+```
+POST /api/v1/advisories
+```
+
+Admin only. Requires authentication. See [Authentication](/api/authentication).
+
+## Advisory Format
+
+Advisories are expressed in TOML. The following fields are defined:
+
+```toml
+[advisory]
+id = "BIBSEC-2026-001"
+severity = "high"
+published = "2026-03-10T00:00:00Z"
+
+[advisory.affected]
+volume = "github-provider"
+versions = "<2.1.0"
+
+[advisory.description]
+title = "Prompt injection in GitHub issue parser"
+
+[advisory.resolution]
+fixed-in = "2.1.0"
+```
+
+## Advisory Response Fields
+
+<ResponseField name="id" type="string">
+  Unique advisory identifier (e.g., `BIBSEC-2026-001`).
+</ResponseField>
+
+<ResponseField name="severity" type="string">
+  Severity level of the vulnerability (e.g., `high`).
+</ResponseField>
+
+<ResponseField name="published" type="string">
+  ISO 8601 timestamp when the advisory was published.
+</ResponseField>
+
+<ResponseField name="affected.volume" type="string">
+  The name of the affected volume.
+</ResponseField>
+
+<ResponseField name="affected.versions" type="string">
+  Version constraint string describing the affected range (e.g., `<2.1.0`).
+</ResponseField>
+
+<ResponseField name="description.title" type="string">
+  Short title describing the vulnerability.
+</ResponseField>
+
+<ResponseField name="resolution.fixed-in" type="string">
+  The version in which the vulnerability is resolved.
+</ResponseField>
+
+## Example
+
+```bash
+curl "https://registry.example.com/api/v1/advisories?volume=github-provider"
+```
+
+```bash
+curl "https://registry.example.com/api/v1/advisories/BIBSEC-2026-001"
+```

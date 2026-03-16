@@ -1,0 +1,68 @@
+---
+title: "ADR-0001: purl-Aligned Identity Scheme"
+description: Decision record for using Package URL (purl) with shelf type for volume identifiers.
+---
+
+<Note>Status: Accepted</Note>
+
+## Context and problem statement
+
+The Agent Volumes standard needs a globally unique identifier scheme for volumes and their exported components. The scheme must support supply chain security tooling integration (SBOM, vulnerability scanners) and enable precise references to sub-package components.
+
+## Decision drivers
+
+- Interoperability with existing supply chain security tools (Snyk, Dependabot, OSV, Grype)
+- SBOM standard compatibility (SPDX, CycloneDX)
+- Ability to reference sub-package components (e.g., a specific tool within a volume)
+- Existing ecosystem conventions for package identifiers
+
+## Considered options
+
+- Custom URI scheme (`vol:@scope/name@version`)
+- Package URL (purl) with custom type
+- npm-style identifiers only (`@scope/name@version`)
+
+## Decision outcome
+
+Chosen option: **Package URL (purl) with `shelf` type**, because it provides immediate compatibility with the entire supply chain security ecosystem while supporting component-level references via the purl subpath field.
+
+**Format:** `pkg:shelf/<name>@<version>#<type>/<component>`
+
+The purl type name `shelf` was selected over `bibliotheca` (12 chars, spelling-error-prone) and `bib` (BibTeX confusion) based on analysis of the 38 registered purl types, where CLI name = purl type is the dominant convention (npm, cargo, pub, composer, gem).
+
+### Consequences
+
+- ✓ Good — existing tools (Snyk, Grype, OSV) can parse Agent Volumes identifiers without custom adapters
+- ✓ Good — SPDX and CycloneDX SBOMs can include volumes natively
+- ✓ Good — the `#subpath` field naturally maps to `<type>/<component>` references
+- ○ Neutral — purl type registration requires a PR to the purl-spec repository
+- ✗ Bad — purl URL-encodes the `@` in scopes (`%40`), making raw identifiers less readable
+
+## Pros and cons of each option
+
+<Tabs>
+  <Tab title="Custom URI scheme">
+    **`vol:@scope/name@version`**
+
+    - ✓ Good — full design control over syntax
+    - ✗ Bad — zero interoperability with existing tools
+    - ✗ Bad — requires building custom parsers for every integration
+  </Tab>
+  <Tab title="Package URL with custom type">
+    **`pkg:shelf/<name>@<version>#<type>/<component>`**
+
+    - ✓ Good — immediate ecosystem interoperability
+    - ✓ Good — well-specified parsing rules (RFC-compliant)
+    - ✓ Good — subpath field supports component references
+    - ○ Neutral — requires purl type registration (lightweight process)
+    - ✗ Bad — `%40` encoding for scoped packages reduces readability
+  </Tab>
+  <Tab title="npm-style identifiers only">
+    **`@scope/name@version`**
+
+    - ✓ Good — familiar to JavaScript developers
+    - ✗ Bad — no sub-package component addressing
+    - ✗ Bad — no integration with supply chain security standards
+    - ✗ Bad — not a formal URI scheme
+  </Tab>
+</Tabs>

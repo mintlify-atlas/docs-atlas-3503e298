@@ -1,0 +1,100 @@
+---
+title: Trust and Supply Chain
+description: Publisher identity verification, provenance attestation, permission model, and security advisory tracking.
+---
+
+Agent Volumes provides a layered trust model covering publisher identity, build provenance, runtime permissions, and security advisories. Together these mechanisms allow clients and runtimes to make informed trust decisions before installing or executing a volume.
+
+## Publisher identity
+
+Publishers register with a bibliotheca and own one or more scopes (or scopeless names, per registry policy). The bibliotheca assigns a verification level to each publisher based on the evidence they have provided.
+
+<Note>
+  Verification status is managed by the bibliotheca, not declared in the volume manifest. The `[publisher]` table in `volume.toml` contains only the publisher `id`; the bibliotheca is the authoritative source for verification level.
+</Note>
+
+### Verification levels
+
+| Level | Requirements | Badge |
+|-------|-------------|-------|
+| `unverified` | Email confirmed. | None |
+| `verified` | GitHub account linked OR domain DNS TXT record confirmed. | Verified |
+| `trusted` | Verified + 6-month history + security track record. | Trusted |
+
+A bibliotheca MAY automatically assign `trusted` status to curated volumes that have undergone security vetting.
+
+## Provenance attestation
+
+Volumes SHOULD include build provenance in `volume.toml` under the `[provenance]` table. This provides a traceable link between the published volume and its source repository and build system.
+
+```toml
+[provenance]
+source-repo = "https://github.com/acme/research-agent-pack"
+
+[provenance.build]
+system = "github-actions"
+workflow = "release.yml"
+signed = true
+```
+
+The bibliotheca MAY verify provenance claims via:
+
+- **CI OIDC tokens** — short-lived identity tokens issued by CI systems (e.g., GitHub Actions) that cryptographically prove the build origin.
+- **Cryptographic signatures** — publisher-signed attestations over the volume archive.
+- **Source-commit cross-referencing** — matching the declared `source-repo` and workflow against the published artifact.
+
+## Permission model
+
+Volumes declare the permissions they require in `volume.toml` under `[permissions]`:
+
+```toml
+[permissions]
+network = true
+filesystem = false
+shell = false
+browser = false
+```
+
+| Permission | Type | Default | Description |
+|------------|------|---------|-------------|
+| `network` | boolean | `false` | May access network resources. |
+| `filesystem` | boolean | `false` | May read/write the local filesystem. |
+| `shell` | boolean | `false` | May execute shell commands. |
+| `browser` | boolean | `false` | May control a browser instance. |
+
+Permissions declared at the volume level apply to all components. Components MAY override with narrower — but not broader — permissions.
+
+**Enforcement:** Runtimes SHOULD block unauthorized actions and prompt for user approval when a component attempts an action not covered by its declared permissions.
+
+<Warning>
+  Components MUST NOT declare broader permissions than their parent volume. Tooling MUST reject manifests where a component's permissions exceed the volume-level permissions.
+</Warning>
+
+## Security advisories
+
+Bibliothecas track known vulnerabilities in published volumes using a structured advisory format. Clients SHOULD check security advisories on install and warn users of affected versions.
+
+```toml
+[advisory]
+id = "BIBSEC-2026-001"
+severity = "high"
+published = "2026-03-10T00:00:00Z"
+
+[advisory.affected]
+volume = "github-provider"
+versions = "<2.1.0"
+
+[advisory.description]
+title = "Prompt injection in GitHub issue parser"
+
+[advisory.resolution]
+fixed-in = "2.1.0"
+```
+
+Advisories are accessible via the Registry API:
+
+```
+GET /api/v1/advisories?volume={name}
+GET /api/v1/advisories/{advisory-id}
+POST /api/v1/advisories   # admin only
+```

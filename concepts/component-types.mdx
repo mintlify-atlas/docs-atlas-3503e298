@@ -1,0 +1,140 @@
+---
+title: Component Types
+description: "The six component types defined by Agent Volumes: Agent, Skill, Command, Tool, Hook, and MCP Server."
+---
+
+Agent Volumes defines six component types. Each type has distinct semantics, execution models, and manifest conventions.
+
+<Tabs>
+  <Tab title="Agent">
+
+## Agent
+
+An **Agent** is an autonomous runtime actor capable of independent decision-making, tool use, and multi-step task execution.
+
+| Property             | Value                                                                      |
+| -------------------- | -------------------------------------------------------------------------- |
+| Type identifier      | `agent`                                                                    |
+| Entrypoint format    | Markdown (`.md`) or YAML (`.yaml`)                                         |
+| Execution model      | Long-running, autonomous. Invoked by a runtime and operates independently. |
+| Distinguishing trait | Has a goal, can use tools and skills, makes decisions about next actions.  |
+
+**Semantics:**
+
+- An agent receives a goal or task and autonomously determines how to accomplish it.
+- An agent may invoke tools, skills, and other agents during execution.
+- An agent may maintain state across interactions within a session.
+- An agent's behavior is defined by its system prompt, available tools, and configured policies.
+
+</Tab>
+  <Tab title="Skill">
+
+## Skill
+
+A **Skill** is a reusable task capability that teaches an agent runtime how to perform a specific task.
+
+| Property             | Value                                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------------- |
+| Type identifier      | `skill`                                                                                                 |
+| Entrypoint format    | Markdown (`.md`) with YAML frontmatter per [Agent Skills spec](https://agentskills.io/specification.md) |
+| Execution model      | Loaded into agent context. Activated when the runtime determines relevance.                             |
+| Distinguishing trait | Instructions/knowledge, not executable code. The runtime interprets and applies the skill.              |
+
+**Semantics:**
+
+- A skill provides structured instructions, patterns, or knowledge that an agent runtime loads into its context.
+- A skill does not execute independently — it augments an agent's capabilities.
+- A skill may include reference materials, templates, and example outputs.
+
+</Tab>
+<Tab title="Command">
+
+## Command
+
+A **Command** is a user-invokable action triggered by a slash command or explicit invocation pattern.
+
+| Property             | Value                                                                   |
+| -------------------- | ----------------------------------------------------------------------- |
+| Type identifier      | `command`                                                               |
+| Entrypoint format    | Markdown (`.md`) with YAML frontmatter                                  |
+| Execution model      | Explicitly invoked by the user via a trigger pattern (e.g., `/review`). |
+| Distinguishing trait | User-initiated, trigger-based. Has a defined invocation syntax.         |
+
+**Required frontmatter:** The `trigger` field is required and must match the pattern `^\/[a-z0-9-]+$`.
+
+</Tab>
+<Tab title="Tool">
+
+## Tool
+
+A **Tool** is a function or API capability that an agent can call to perform a specific action or retrieve information.
+
+| Property             | Value                                                                |
+| -------------------- | -------------------------------------------------------------------- |
+| Type identifier      | `tool`                                                               |
+| Entrypoint format    | JSON (`.json`), YAML (`.yaml`), or executable script                 |
+| Execution model      | Invoked by an agent during task execution. Stateless per invocation. |
+| Distinguishing trait | Function-call semantics. Has defined inputs and outputs. Executable. |
+
+**Distinction from Command:**
+
+|              | Command                     | Tool                     |
+| ------------ | --------------------------- | ------------------------ |
+| Invoked by   | User (explicitly)           | Agent (programmatically) |
+| Trigger      | Slash command pattern       | Function call by agent   |
+| Input        | User-provided context       | Structured parameters    |
+| Statefulness | May maintain workflow state | Stateless per call       |
+
+</Tab>
+<Tab title="Hook">
+
+## Hook
+
+A **Hook** is a runtime event interception that executes logic in response to agent lifecycle events.
+
+| Property             | Value                                                                              |
+| -------------------- | ---------------------------------------------------------------------------------- |
+| Type identifier      | `hook`                                                                             |
+| Entrypoint format    | Markdown (`.md`), YAML (`.yaml`), or executable script                             |
+| Execution model      | Event-driven. Triggered automatically by the runtime at specific lifecycle points. |
+| Distinguishing trait | Reactive, not invoked directly. Responds to runtime events.                        |
+
+**Lifecycle events:**
+
+`SessionStart`, `SessionEnd`, `BeforeTool`, `AfterTool`, `BeforeModel`, `AfterModel`, `Notification`, `SubagentStart`, `SubagentEnd`
+
+**Hook types:**
+
+| Hook type | Description                          |
+| --------- | ------------------------------------ |
+| `command` | Shell command                        |
+| `script`  | Executable script                    |
+| `module`  | Node.js or Python module             |
+
+</Tab>
+<Tab title="MCP Server">
+
+## MCP Server
+
+An **MCP Server** is a service endpoint implementing the [Model Context Protocol](https://modelcontextprotocol.io/).
+
+| Property             | Value                                                                        |
+| -------------------- | ---------------------------------------------------------------------------- |
+| Type identifier      | `mcp-server`                                                                 |
+| Entrypoint format    | JSON (`.json`) or YAML (`.yaml`) configuration                               |
+| Execution model      | Long-running process. Communicates via `stdio`, `sse`, or `streamable-http`. |
+| Distinguishing trait | Protocol-based service. Runs as a separate process.                          |
+
+</Tab>
+</Tabs>
+
+## Component type summary
+
+| Type       | Invoked by           | Execution                | State             | Primary format      |
+| ---------- | -------------------- | ------------------------ | ----------------- | ------------------- |
+| Agent      | Runtime              | Autonomous, long-running | Stateful          | Markdown            |
+| Skill      | Runtime (contextual) | Loaded into context      | N/A (knowledge)   | Markdown (SKILL.md) |
+| Command    | User (explicit)      | Trigger-based workflow   | Per-invocation    | Markdown            |
+| Tool       | Agent (programmatic) | Function call            | Stateless         | JSON/YAML/Script    |
+| Hook       | Runtime (event)      | Event-driven             | Stateless         | YAML/Script         |
+| MCP Server | Runtime (process)    | Long-running service     | Stateful (server) | JSON/YAML config    |

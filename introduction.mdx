@@ -1,0 +1,120 @@
+---
+title: Introduction
+description: Agent Volumes is a standard for packaging, distributing, and installing components for AI agent runtimes.
+---
+
+# Agent Volumes Specification
+
+**Version:** 0.1.0-draft.3 &nbsp;|&nbsp; **Status:** Draft &nbsp;|&nbsp; **License:** Apache-2.0
+
+Agent Volumes defines a universal packaging standard for AI agent components — analogous to npm for JavaScript, PyPI for Python, or crates.io for Rust, but specialized for **AI agent systems**.
+
+The distribution unit is a **volume**: a versioned package that exports one or more agent components. Registries that host and serve volumes are called **bibliothecas**.
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Create your first volume and publish it to a bibliotheca in minutes.
+  </Card>
+  <Card title="Volume Manifest" icon="file-lines" href="/concepts/volume-manifest">
+    Learn the `volume.toml` schema for declaring package metadata, components, and dependencies.
+  </Card>
+  <Card title="Component Types" icon="puzzle-piece" href="/concepts/component-types">
+    Explore the six component types: Agent, Skill, Command, Tool, Hook, and MCP Server.
+  </Card>
+  <Card title="Registry API" icon="server" href="/api/overview">
+    Implement a conforming bibliotheca or integrate with one using the HTTP API.
+  </Card>
+</CardGroup>
+
+## What is a volume?
+
+A **volume** is a versioned package that exports one or more agent components. Think of it like a library you install — but instead of functions and classes, it provides capabilities that AI agent runtimes can load and use.
+
+```toml volume.toml
+[volume]
+schema = 1
+name = "research-agent-pack"
+version = "1.4.0"
+description = "Research assistant plugin with literature analysis tools"
+license = "Apache-2.0"
+role = "plugin"
+
+[[components]]
+type = "skill"
+name = "summarize-paper"
+entrypoint = "./skills/summarize-paper/SKILL.md"
+description = "Summarize academic papers with structured extraction"
+
+[[components]]
+type = "tool"
+name = "arxiv-search"
+entrypoint = "./tools/arxiv-search.json"
+description = "Search arXiv for papers by query, author, or category"
+```
+
+## Key concepts
+
+| Concept | Name | Description |
+|---------|------|-------------|
+| Protocol / Standard | **Agent Volumes** | This specification. Abbreviated as **volumes** where unambiguous. |
+| Distribution unit | **Volume** | A versioned package of agent components. Like a library volume. |
+| Registry | **Bibliotheca** | Any registry that hosts and serves volumes. Latin for "library." |
+| purl type | `shelf` | Package URL type identifier for supply chain interoperability. |
+
+## What this specification defines
+
+<AccordionGroup>
+  <Accordion title="Package Identity Scheme">
+    Globally unique identifiers for volumes and components, aligned with the [Package URL (purl) specification](https://github.com/package-url/purl-spec) for supply chain security interoperability. Every volume gets a `pkg:shelf/` identifier compatible with SBOM standards and vulnerability databases.
+  </Accordion>
+  <Accordion title="Volume Manifest">
+    The `volume.toml` schema for declaring package metadata, exported components, dependencies, runtime compatibility, permissions, and build provenance.
+  </Accordion>
+  <Accordion title="Component Type System">
+    Six component types with precise semantics: Agent, Skill, Command, Tool, Hook, and MCP Server. Each type has a distinct execution model, entrypoint format, and runtime loading behavior.
+  </Accordion>
+  <Accordion title="Component Export System">
+    Standardized discovery and loading of exported components, including directory conventions and entrypoint resolution rules.
+  </Accordion>
+  <Accordion title="Cross-Runtime Compatibility">
+    Declarations for runtime (Claude Code, Cursor, Gemini CLI, OpenCode), protocol (MCP), and environment compatibility to enable ecosystem portability.
+  </Accordion>
+  <Accordion title="Content Integrity">
+    SHA-256 content hash construction and verification to ensure tamper-proof distribution.
+  </Accordion>
+  <Accordion title="Trust and Supply Chain">
+    Publisher identity verification levels, provenance attestation, a permission model, and security advisory tracking.
+  </Accordion>
+  <Accordion title="Registry API">
+    The HTTP API that conforming bibliothecas implement for publishing, fetching, searching, and managing volumes.
+  </Accordion>
+  <Accordion title="Conformance Requirements">
+    Normative requirements (MUST/SHOULD/MAY) for both conforming bibliothecas and conforming clients.
+  </Accordion>
+</AccordionGroup>
+
+## What this specification does NOT define
+
+<Note>
+  The following are intentionally out of scope for this specification:
+  - **CLI command syntax** — see the shelf CLI Specification
+  - **Dependency resolution algorithms** or lockfile formats — see the shelf CLI Specification  
+  - **Registry operations policies** (curation, moderation, pricing)
+  - **Runtime execution semantics** (how a runtime loads and executes components)
+</Note>
+
+## Relationship to existing standards
+
+| Standard | Relationship |
+|----------|-------------|
+| [Agent Skills Specification](https://agentskills.io/specification.md) | Component-level manifests (SKILL.md frontmatter) remain compliant. `volume.toml` is a package-level addition, not a replacement. |
+| [Package URL (purl)](https://github.com/package-url/purl-spec) | Volume identifiers are purl-compatible. The `shelf` type follows CLI-name convention (like `cargo`, `npm`, `pub`). |
+| [Semantic Versioning 2.0.0](https://semver.org/) | All volume versions follow SemVer. |
+| [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) | MCP Server is a first-class component type. Protocol compatibility declarations reference MCP versions. |
+| [SPDX License List](https://spdx.org/licenses/) | License identifiers use SPDX expressions. |
+
+## Notational conventions
+
+The key words **MUST**, **MUST NOT**, **REQUIRED**, **SHALL**, **SHALL NOT**, **SHOULD**, **SHOULD NOT**, **RECOMMENDED**, **MAY**, and **OPTIONAL** in this specification are to be interpreted as described in [RFC 2119](https://www.ietf.org/rfc/rfc2119.txt).
+
+TOML examples use [TOML v1.0.0](https://toml.io/en/v1.0.0) syntax.

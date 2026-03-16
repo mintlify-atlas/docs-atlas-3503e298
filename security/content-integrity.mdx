@@ -1,0 +1,77 @@
+---
+title: Content Integrity
+description: SHA-256 content hash construction and verification for tamper-proof volume distribution.
+---
+
+Every volume version is associated with a **content hash** — a SHA-256 digest of the volume's canonical archive. Content hashes let clients verify that a downloaded volume has not been tampered with between publish time and installation.
+
+## Content hash
+
+The content hash is a SHA-256 digest computed over the volume's canonical archive. It is computed server-side by the bibliotheca at publish time and returned with every fetch response. Clients use this value to verify the integrity of downloaded volumes.
+
+### Hash format
+
+Content hashes are represented as `sha256:<hex>` strings:
+
+```
+sha256:a3f2b8c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2
+```
+
+## Canonical archive construction
+
+The canonical archive is constructed deterministically so that any two independent parties processing the same volume files produce the same hash.
+
+<Steps>
+  <Step title="Collect files">
+    Collect all files in the volume, excluding `.git/`, `node_modules/`, and any other ignored patterns.
+  </Step>
+  <Step title="Sort lexicographically">
+    Sort the collected files lexicographically by their path.
+  </Step>
+  <Step title="Compute the digest">
+    Compute SHA-256 of the concatenated `{path}:{sha256(content)}` entries for all sorted files.
+
+    The resulting digest is the volume's content hash.
+  </Step>
+</Steps>
+
+## Verification requirements
+
+### Client requirements
+
+After downloading a volume, clients MUST compute the content hash locally and compare it against the value provided by the registry.
+
+<Warning>
+  If the computed hash does not match the registry-provided hash, the volume MUST be rejected. A mismatch indicates the content may have been tampered with or corrupted in transit.
+</Warning>
+
+### Bibliotheca requirements
+
+Bibliothecas MUST compute and store the content hash server-side at publish time. The hash is returned in the `integrity` field of every fetch response:
+
+```json
+{
+  "name": "research-agent-pack",
+  "version": "1.4.0",
+  "integrity": "sha256:a3f2b8c...",
+  "dist": {
+    "tarball": "https://cdn.example.com/volumes/research-agent-pack/1.4.0.tar.gz",
+    "source": "cdn"
+  }
+}
+```
+
+For Git-backed volumes the same `integrity` field is present:
+
+```json
+{
+  "name": "@acme/my-skill",
+  "version": "0.5.0",
+  "integrity": "sha256:9d1e4f7...",
+  "dist": {
+    "git": "https://github.com/acme/my-skill.git",
+    "ref": "v0.5.0",
+    "source": "git"
+  }
+}
+```

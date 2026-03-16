@@ -1,0 +1,40 @@
+---
+title: TOML Schema Reference
+description: Complete schema reference for volume.toml including all top-level tables and validation rules.
+---
+
+<Note>
+  This is the complete schema reference for `volume.toml`, the package-level manifest required in every Agent Volumes volume. For a worked example, see the [Volume Manifest](/concepts/volume-manifest) concept page.
+</Note>
+
+## Top-level tables
+
+Every `volume.toml` is composed of the following top-level tables. Required tables must be present in every manifest (except where noted).
+
+| Table | Required | Description |
+| --- | --- | --- |
+| `[volume]` | Yes | Package metadata and identity. |
+| `[publisher]` | Yes | Publisher identity. |
+| `[[components]]` | Yes (except `meta` role) | Exported components. |
+| `[dependencies]` | No | Volume-level dependencies. |
+| `[component-dependencies]` | No | Component-level dependencies. |
+| `[[runtimes]]` | No | Runtime compatibility. |
+| `[[protocols]]` | No | Protocol compatibility. |
+| `[permissions]` | No | Required permissions. |
+| `[environment]` | No | Environment requirements. |
+| `[provenance]` | No | Build provenance. |
+
+## Validation rules
+
+Conforming tooling MUST enforce all of the following rules when parsing a `volume.toml` manifest:
+
+1. `volume.schema` MUST be a recognized schema version.
+2. `volume.name` MUST match `^(@[a-z0-9-]+/)?[a-z0-9-]+$` (optional scope prefix).
+3. `volume.version` MUST be a valid SemVer string.
+4. `volume.license` MUST be a valid SPDX expression.
+5. `volume.role` MUST be one of: `component`, `plugin`, `provider`, `meta`.
+6. `components[].type` MUST be one of: `agent`, `skill`, `command`, `tool`, `hook`, `mcp-server`.
+7. `components[].name` MUST be unique across all components in the volume.
+8. `components[].entrypoint` MUST reference an existing file.
+9. `permissions.*` MUST be boolean.
+10. Component permissions MUST NOT exceed volume-level permissions.

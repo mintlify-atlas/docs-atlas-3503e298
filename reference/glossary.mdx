@@ -1,0 +1,38 @@
+---
+title: Glossary
+description: Definitions for key terms used throughout the Agent Volumes specification.
+---
+
+This glossary defines all key terms used in the Agent Volumes specification. Terms are grouped by concept area.
+
+## Core concepts
+
+| Term | Definition |
+| --- | --- |
+| **Agent Volumes** | The standard defined by this specification. Abbreviated as **volumes** where unambiguous. |
+| **Volume** | A versioned distribution unit that exports one or more agent components. |
+| **Component** | A functional unit executed by an agent runtime. One of: Agent, Skill, Command, Tool, Hook, MCP. |
+| **Manifest** | `volume.toml` — package-level metadata. Distinct from component manifests (SKILL.md). |
+| **Entrypoint** | The primary file of a component, referenced by `entrypoint` in `volume.toml`. |
+
+## Registry and publishing
+
+| Term | Definition |
+| --- | --- |
+| **Bibliotheca** | A registry that indexes, hosts, and serves volumes. Any conforming registry is a bibliotheca. |
+| **Publisher** | An entity that publishes volumes to a bibliotheca. |
+| **Scope** | A namespace prefix (`@scope`) for publisher identity within a bibliotheca. |
+| **Advisory** | Security notice about a known vulnerability in a published volume. |
+
+## Identity and integrity
+
+| Term | Definition |
+| --- | --- |
+| **purl** | Package URL — standardized identifier. Agent Volumes uses type `shelf`. |
+| **Content Hash** | SHA-256 digest of a volume's canonical archive, used for integrity verification. |
+
+## Runtime
+
+| Term | Definition |
+| --- | --- |
+| **Runtime** | A system capable of executing agent components (e.g., Claude Code, Cursor, Gemini CLI). |

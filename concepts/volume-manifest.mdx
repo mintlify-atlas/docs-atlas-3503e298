@@ -1,0 +1,389 @@
+---
+title: Volume Manifest
+description: The volume.toml schema for declaring package metadata, components, dependencies, and compatibility.
+---
+
+Every volume must contain a `volume.toml` file at its root. This is the package-level manifest, analogous to `package.json` (npm), `Cargo.toml` (Rust), or `pyproject.toml` (Python).
+
+<Note>
+Component-level manifests (e.g., SKILL.md frontmatter per the [Agent Skills specification](https://agentskills.io/specification.md)) are preserved and coexist with `volume.toml`. The volume manifest governs the package; component manifests govern individual components.
+</Note>
+
+## Schema version
+
+```toml
+[volume]
+schema = 1
+```
+
+The `schema` field is a positive integer indicating the manifest schema version. Tooling must reject manifests with unrecognized schema versions. Schema versions increment only on breaking changes.
+
+## Package metadata
+
+```toml
+[volume]
+schema = 1
+name = "research-agent-pack"          # Scopeless
+# name = "@acme/research-agent-pack"  # Scoped
+version = "1.4.0"
+description = "Research assistant plugin with literature analysis tools"
+license = "Apache-2.0"
+homepage = "https://github.com/acme/research-agent-pack"
+repository = "https://github.com/acme/research-agent-pack"
+documentation = "https://docs.acme.ai/research-pack"
+keywords = ["research", "literature", "arxiv"]
+```
+
+### Required fields
+
+<ParamField path="volume.schema" type="integer" required>
+  Manifest schema version. Currently `1`. Tooling must reject unrecognized versions.
+</ParamField>
+
+<ParamField path="volume.name" type="string" required>
+  Volume identifier. Scopeless or `@scope/name` per the bibliotheca's policy.
+</ParamField>
+
+<ParamField path="volume.version" type="string" required>
+  SemVer version string.
+</ParamField>
+
+<ParamField path="volume.description" type="string" required>
+  One-line summary. Max 256 characters.
+</ParamField>
+
+<ParamField path="volume.license" type="string" required>
+  SPDX license expression.
+</ParamField>
+
+### Optional fields
+
+<ParamField path="volume.homepage" type="string">
+  URL to the volume's homepage or documentation site.
+</ParamField>
+
+<ParamField path="volume.repository" type="string">
+  URL to the source repository.
+</ParamField>
+
+<ParamField path="volume.documentation" type="string">
+  URL to extended documentation.
+</ParamField>
+
+<ParamField path="volume.keywords" type="string[]">
+  Freeform keywords for search discovery. Max 16 keywords, each max 32 characters.
+</ParamField>
+
+## Package role
+
+```toml
+[volume]
+role = "plugin"
+secondary-roles = ["provider"]
+```
+
+<ParamField path="volume.role" type="string" required>
+  Primary role. One of: `component`, `plugin`, `provider`, `meta`.
+</ParamField>
+
+<ParamField path="volume.secondary-roles" type="string[]">
+  Additional roles. Optional.
+</ParamField>
+
+## Publisher information
+
+```toml
+[publisher]
+id = "acme"
+```
+
+<ParamField path="publisher.id" type="string" required>
+  Publisher identifier. For scopeless volumes, matches the volume name owner. For scoped volumes, the scope.
+</ParamField>
+
+<Note>
+Publisher verification status is managed by the bibliotheca, not declared in the manifest.
+</Note>
+
+## Component declarations
+
+Components are declared as an array of tables.
+
+```toml
+[[components]]
+type = "skill"
+name = "summarize-paper"
+entrypoint = "./skills/summarize-paper/SKILL.md"
+description = "Summarize academic papers with structured extraction"
+
+[[components]]
+type = "tool"
+name = "arxiv-search"
+entrypoint = "./tools/arxiv-search.json"
+description = "Search arXiv for papers by query, author, or category"
+
+[[components]]
+type = "mcp-server"
+name = "research-mcp"
+entrypoint = "./mcp/research-server.json"
+description = "MCP server providing research tool endpoints"
+```
+
+### Required fields per component
+
+<ParamField path="components[].type" type="string" required>
+  One of: `agent`, `skill`, `command`, `tool`, `hook`, `mcp-server`.
+</ParamField>
+
+<ParamField path="components[].name" type="string" required>
+  Component name. Lowercase alphanumeric + hyphens. Must be unique within the volume.
+</ParamField>
+
+<ParamField path="components[].entrypoint" type="string" required>
+  Relative path from volume root to the component's entry file.
+</ParamField>
+
+### Optional fields per component
+
+<ParamField path="components[].description" type="string">
+  One-line description. Max 256 characters.
+</ParamField>
+
+<ParamField path="components[].providers" type="string[]">
+  External services this component integrates with.
+</ParamField>
+
+<ParamField path="components[].permissions" type="object">
+  Component-specific permission overrides. Components may not declare broader permissions than their parent volume.
+</ParamField>
+
+## Dependency declarations
+
+### Volume-level dependencies
+
+```toml
+[dependencies]
+"search-toolkit" = "^2.0.0"                      # Scopeless volume
+"@acme/github-provider" = ">=1.5.0, <3.0.0"      # Scoped volume
+```
+
+Dependencies are key-value pairs where the key is the volume name (scopeless or `@scope/name`) and the value is a version constraint string.
+
+**Version constraint syntax:**
+
+| Syntax              | Meaning             | Example                 |
+| ------------------- | ------------------- | ----------------------- |
+| `"1.2.3"`           | Exact version       | Only `1.2.3`            |
+| `"^1.2.3"`          | Compatible updates  | `>=1.2.3, <2.0.0`       |
+| `"~1.2.3"`          | Patch-level updates | `>=1.2.3, <1.3.0`       |
+| `">=1.0.0"`         | Minimum version     | `1.0.0` or higher       |
+| `">=1.0.0, <2.0.0"` | Range               | Between 1.0.0 and 2.0.0 |
+| `"*"`               | Any version         | Latest compatible       |
+
+### Component-level dependencies
+
+When a component depends on specific components from another volume, declare the dependency at component granularity:
+
+```toml
+[component-dependencies]
+"review-agent" = [
+  "pkg:shelf/github-provider#tool/read-pr",
+  "pkg:shelf/github-provider#tool/comment-pr",
+  "pkg:shelf/%40acme/search-pack#skill/code-search",
+]
+```
+
+The key is the name of the component within this volume that has the dependency. The value is an array of component references in purl format.
+
+**Resolution semantics:**
+
+1. Component-level dependencies imply volume-level dependencies. If component `review-agent` depends on `pkg:shelf/github-provider#tool/read-pr`, the resolver automatically adds `github-provider` as a volume dependency.
+2. After volume resolution, the resolver verifies that all referenced components exist in the resolved volume version.
+3. Component-level dependencies are transitive verification checkpoints: the resolver ensures the full component dependency chain is satisfiable, but does not resolve component versions independently of their parent volumes.
+
+### Single-version enforcement
+
+<Warning>
+A dependency graph must not contain multiple versions of the same volume. Agent components are loaded into a shared runtime context — two versions of the same volume would produce conflicting instructions and behaviors. Conforming clients must reject irreconcilable version constraints rather than allowing version duplication.
+</Warning>
+
+## Runtime compatibility
+
+```toml
+[[runtimes]]
+name = "claude-code"
+compatibility = "^1.0"
+
+[[runtimes]]
+name = "opencode"
+compatibility = "^0.9"
+```
+
+<ParamField path="runtimes[].name" type="string" required>
+  Runtime identifier. See the [Cross-Runtime Compatibility](/concepts/cross-runtime-compatibility) page for the full list of defined runtime IDs.
+</ParamField>
+
+<ParamField path="runtimes[].compatibility" type="string" required>
+  Version constraint for the runtime.
+</ParamField>
+
+<Note>
+If the `runtimes` array is omitted, the volume is assumed to be runtime-agnostic.
+</Note>
+
+## Protocol compatibility
+
+```toml
+[[protocols]]
+name = "mcp"
+version = ">=2025.02"
+```
+
+## Provider declarations
+
+```toml
+[volume]
+providers = ["github", "arxiv", "semantic-scholar"]
+```
+
+Providers are external services that the volume integrates with. Freeform strings used for discovery and filtering.
+
+## Permissions
+
+```toml
+[permissions]
+network = true
+filesystem = false
+shell = false
+browser = false
+```
+
+| Permission   | Type    | Default | Description                          |
+| ------------ | ------- | ------- | ------------------------------------ |
+| `network`    | boolean | `false` | May access network resources.        |
+| `filesystem` | boolean | `false` | May read/write the local filesystem. |
+| `shell`      | boolean | `false` | May execute shell commands.          |
+| `browser`    | boolean | `false` | May control a browser instance.      |
+
+Permissions declared at the volume level apply to all components. Components may override with narrower (not broader) permissions.
+
+## Environment requirements
+
+```toml
+[environment]
+runtimes = ["node", "python", "bun"]
+os = ["linux", "macos"]
+arch = ["x64", "arm64"]
+```
+
+All fields are optional. Omission means no restriction. See the [Cross-Runtime Compatibility](/concepts/cross-runtime-compatibility) page for valid values.
+
+## Provenance
+
+```toml
+[provenance]
+source-repo = "https://github.com/acme/research-agent-pack"
+
+[provenance.build]
+system = "github-actions"
+workflow = "release.yml"
+signed = true
+```
+
+## Complete example
+
+The following is a complete `volume.toml` demonstrating all major sections:
+
+```toml
+# Agent Volumes — Volume Manifest
+
+[volume]
+schema = 1
+name = "research-agent-pack"
+version = "1.4.0"
+description = "Research assistant plugin with literature analysis tools"
+license = "Apache-2.0"
+homepage = "https://github.com/example/research-agent-pack"
+repository = "https://github.com/example/research-agent-pack"
+keywords = ["research", "literature", "arxiv", "academic"]
+role = "plugin"
+secondary-roles = ["provider"]
+providers = ["arxiv", "semantic-scholar"]
+
+[publisher]
+id = "example"
+
+# --- Components ---
+
+[[components]]
+type = "agent"
+name = "literature-reviewer"
+entrypoint = "./agents/literature-reviewer/AGENT.md"
+description = "Autonomous literature review agent"
+
+[[components]]
+type = "skill"
+name = "summarize-paper"
+entrypoint = "./skills/summarize-paper/SKILL.md"
+description = "Summarize academic papers with structured extraction"
+
+[[components]]
+type = "tool"
+name = "arxiv-search"
+entrypoint = "./tools/arxiv-search.json"
+description = "Search arXiv for papers by query, author, or category"
+
+[[components]]
+type = "mcp-server"
+name = "research-mcp"
+entrypoint = "./mcp/research-server.json"
+description = "MCP server providing research tool endpoints"
+
+# --- Compatibility ---
+
+[[runtimes]]
+name = "claude-code"
+compatibility = "^1.0"
+
+[[runtimes]]
+name = "opencode"
+compatibility = "^0.9"
+
+[[protocols]]
+name = "mcp"
+version = ">=2025.02"
+
+# --- Dependencies ---
+
+[dependencies]
+"search-toolkit" = "^2.0.0"
+
+[component-dependencies]
+"literature-reviewer" = [
+  "pkg:shelf/research-agent-pack#tool/arxiv-search",
+  "pkg:shelf/research-agent-pack#skill/summarize-paper",
+]
+
+# --- Permissions ---
+
+[permissions]
+network = true
+filesystem = false
+shell = false
+
+# --- Environment ---
+
+[environment]
+runtimes = ["node", "bun"]
+os = ["linux", "macos", "windows"]
+
+# --- Provenance ---
+
+[provenance]
+source-repo = "https://github.com/example/research-agent-pack"
+
+[provenance.build]
+system = "github-actions"
+workflow = "release.yml"
+signed = true
+```

@@ -1,0 +1,16 @@
+---
+title: Rate Limiting
+description: Recommended rate limiting tiers for conforming bibliotheca implementations.
+---
+
+Conforming bibliothecas SHOULD implement rate limiting to protect against abuse and ensure fair access across all clients.
+
+## Rate Limit Tiers
+
+| Tier | Limit |
+| --- | --- |
+| Anonymous | 60 req/min |
+| Authenticated | 300 req/min |
+| CI tokens | 1000 req/min |
+
+The tiers listed above are RECOMMENDED. Bibliotheca operators MAY choose different limits based on their operational requirements.

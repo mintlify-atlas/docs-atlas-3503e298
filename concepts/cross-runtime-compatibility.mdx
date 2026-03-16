@@ -1,0 +1,89 @@
+---
+title: Cross-Runtime Compatibility
+description: Declare runtime, protocol, and environment compatibility to enable portability across the AI agent ecosystem.
+---
+
+Agent Volumes includes a compatibility model that lets volumes declare which runtimes, protocols, providers, and environments they support. Runtimes and clients use these declarations to determine whether a volume can be installed and used in a given context.
+
+## Runtime definitions
+
+The following runtime identifiers are defined by the specification:
+
+| Runtime ID      | Description                       |
+| --------------- | --------------------------------- |
+| `claude-code`   | Anthropic's Claude Code CLI agent |
+| `opencode`      | OpenCode CLI agent                |
+| `cursor`        | Cursor AI editor                  |
+| `codex`         | OpenAI Codex CLI agent            |
+| `gemini`        | Google Gemini CLI agent           |
+| `openai-agents` | OpenAI Agents SDK                 |
+| `generic-mcp`   | Any MCP-compatible client         |
+| `generic-cli`   | Any CLI-based agent runtime       |
+
+<Note>
+New runtime identifiers may be added without a spec revision. The registry maintains the authoritative list.
+</Note>
+
+## Runtime compatibility declaration
+
+Declare which runtimes a volume supports using `[[runtimes]]` arrays in `volume.toml`:
+
+```toml
+[[runtimes]]
+name = "claude-code"
+compatibility = "^1.0"
+
+[[runtimes]]
+name = "opencode"
+compatibility = "^0.9"
+```
+
+If the `runtimes` array is omitted entirely, the volume makes no compatibility claims and is assumed to be runtime-agnostic.
+
+## Protocol compatibility
+
+Declare protocol requirements using `[[protocols]]` in `volume.toml`:
+
+```toml
+[[protocols]]
+name = "mcp"
+version = ">=2025.02"
+```
+
+The following protocol identifiers are defined:
+
+| Protocol ID | Description            |
+| ----------- | ---------------------- |
+| `mcp`       | Model Context Protocol |
+
+## Provider compatibility
+
+Declare the external services a volume integrates with using the `providers` field on `[volume]`:
+
+```toml
+[volume]
+providers = ["github", "arxiv", "semantic-scholar"]
+```
+
+Providers are freeform strings used for discovery and filtering. Common provider values include:
+
+`github`, `gitlab`, `slack`, `discord`, `linear`, `jira`, `notion`, `postgres`, `docker`, `kubernetes`, `aws`, `gcp`, `azure`, `openai`, `anthropic`, `filesystem`, `browser`
+
+## Environment requirements
+
+Declare execution environment constraints using `[environment]` in `volume.toml`:
+
+```toml
+[environment]
+runtimes = ["node", "bun"]
+os = ["linux", "macos", "windows"]
+arch = ["x64", "arm64"]
+```
+
+All fields are optional. Omitting a field means no restriction is imposed.
+
+| Field      | Valid values                                          |
+| ---------- | ----------------------------------------------------- |
+| `runtimes` | `node`, `bun`, `deno`, `python`, `ruby`, `go`, `rust` |
+| `os`       | `linux`, `macos`, `windows`                           |
+| `arch`     | `x64`, `arm64`, `x86`                                 |

@@ -1,0 +1,66 @@
+---
+title: "ADR-0003: Six Component Types"
+description: Decision record for defining six component types in the Agent Volumes standard.
+---
+
+<Note>Status: Accepted</Note>
+
+## Context and problem statement
+
+The Agent Volumes standard needs a finite set of component types to classify what volumes export. The type system must be precise enough for runtime loading decisions while remaining stable across ecosystem evolution. The original draft proposed 8 types; the current system has 5.
+
+## Decision drivers
+
+- Each type must have clearly distinct semantics (no overlap)
+- Types must cover existing catalog content (110+ skills, plus agents, commands, hooks, MCP)
+- Types should be stable — adding types later is easier than removing them
+- Runtime loading behavior differs by type (the type must inform how a runtime uses the component)
+
+## Considered options
+
+- 5 types (current system: skill, agent, command, hook, mcp)
+- 6 types (add Tool, keep Command)
+- 8 types (draft: add Tool, Workflow, Policy, Prompt Asset; drop Command)
+
+## Decision outcome
+
+Chosen option: **6 types**, because it adds the essential Tool type (function-call semantics invoked by agents) while preserving Command (user-invoked slash commands) and excluding Workflow/Policy/Prompt Asset which lack concrete format standards.
+
+The six types: **Agent, Skill, Command, Tool, Hook, MCP Server**.
+
+### Consequences
+
+- ✓ Good — Tool vs Command distinction maps cleanly to who invokes: agent (Tool) vs user (Command)
+- ✓ Good — all 6 types have concrete, implementable entrypoint formats
+- ✓ Good — Workflow/Policy/Prompt Asset can be added in future spec versions once formats stabilize
+- ○ Neutral — 6 types is a manageable taxonomy for runtime implementers
+- ✗ Bad — Workflow and Policy use cases must be modeled as combinations of existing types until dedicated types exist
+
+## Pros and cons of each option
+
+<Tabs>
+  <Tab title="5 types">
+    **Current system: skill, agent, command, hook, mcp**
+
+    - ✓ Good — proven by existing catalog
+    - ✗ Bad — no Tool type — function-call components must be modeled as Commands, losing semantic precision
+    - ✗ Bad — runtimes cannot distinguish user-invoked vs agent-invoked components
+  </Tab>
+  <Tab title="6 types">
+    **Agent, Skill, Command, Tool, Hook, MCP Server**
+
+    - ✓ Good — Tool vs Command distinction is semantically precise
+    - ✓ Good — all types have concrete format specifications
+    - ✓ Good — backward-compatible with current 5-type system (Tool is additive)
+    - ○ Neutral — Command could theoretically be modeled as a specialized Tool (but the invocation model differs enough to warrant separation)
+  </Tab>
+  <Tab title="8 types">
+    **Draft: adds Tool, Workflow, Policy, Prompt Asset; drops Command**
+
+    - ✓ Good — most comprehensive coverage
+    - ✗ Bad — Workflow has no standard format (YAML? JSON? DSL?)
+    - ✗ Bad — Policy overlaps with the permissions system in the manifest
+    - ✗ Bad — Prompt Asset is underspecified (any .md file is effectively a prompt asset)
+    - ✗ Bad — adding underspecified types creates implementation ambiguity
+  </Tab>
+</Tabs>

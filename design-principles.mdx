@@ -1,0 +1,58 @@
+---
+title: Design Principles
+description: The seven design principles that guide the Agent Volumes specification.
+---
+
+The Agent Volumes specification is guided by seven design principles. These principles capture the tradeoffs and priorities that shaped the standard's design.
+
+<CardGroup cols={2}>
+  <Card title="Runtime neutrality" icon="shuffle">
+    No specific agent framework is assumed or privileged.
+  </Card>
+  <Card title="Component-centric discovery" icon="magnifying-glass">
+    Search for components by capability, not packages by name.
+  </Card>
+  <Card title="Strong identity model" icon="fingerprint">
+    Every volume and component has a globally unique, purl-compatible identifier.
+  </Card>
+  <Card title="Supply chain integrity" icon="shield">
+    Content hashing, publisher verification, and security advisories are first-class.
+  </Card>
+  <Card title="Cross-runtime interoperability" icon="arrows-cross">
+    Compatibility metadata enables ecosystem portability.
+  </Card>
+  <Card title="Pragmatic simplicity" icon="feather">
+    Single-version resolution over npm-style trees. TOML over more complex formats.
+  </Card>
+  <Card title="Incremental adoption" icon="stairs">
+    A single SKILL.md + minimal volume.toml is a valid volume.
+  </Card>
+</CardGroup>
+
+## Runtime neutrality
+
+Agent Volumes makes no assumptions about which agent framework or runtime a volume targets. A volume may declare compatibility with specific runtimes via `[[runtimes]]`, but the specification itself is not tied to any particular runtime. This means volumes can be discovered and used across Claude Code, Cursor, Gemini CLI, OpenCode, and any future runtime that conforms to the standard.
+
+## Component-centric discovery
+
+The primary unit of discovery is the **component**, not the package. Clients and users search for components by the capability they provide — a skill that summarizes papers, a tool that searches arXiv — rather than knowing the name of the volume that bundles them. Component identifiers (purl subpaths) make individual components directly addressable.
+
+## Strong identity model
+
+Every volume and every component exported by a volume has a globally unique, [purl](https://github.com/package-url/purl-spec)-compatible identifier. Volume identifiers use the `shelf` purl type and are compatible with SBOM standards (SPDX, CycloneDX), vulnerability databases (OSV, GitHub Advisory Database), and supply chain tools (Snyk, Dependabot, Grype).
+
+## Supply chain integrity
+
+Content hashing, publisher verification levels, build provenance attestation, and security advisories are all first-class concerns in the specification — not optional extensions. Every published volume has a SHA-256 content hash. Publishers have verifiable identity. Security advisories have a standard format that clients can query.
+
+## Cross-runtime interoperability
+
+Compatibility metadata (`[[runtimes]]`, `[[protocols]]`, `[environment]`) lets volumes declare precisely which runtimes, protocol versions, and environments they support. This metadata enables ecosystem portability: a bibliotheca can surface only volumes compatible with a given runtime, and a client can skip incompatible volumes during resolution.
+
+## Pragmatic simplicity
+
+The specification favors simple, predictable rules over expressive complexity. Single-version resolution (no npm-style version duplication) eliminates a whole class of runtime conflicts. TOML is used for manifests because it is human-readable and has unambiguous semantics. Where choices existed between power and clarity, clarity was preferred.
+
+## Incremental adoption
+
+A valid volume can be as minimal as a single `SKILL.md` file and a `volume.toml` with the required fields. Authors do not need to declare runtime compatibility, permissions, provenance, or dependencies to publish a working volume. Advanced features are opt-in, allowing authors to start simple and add metadata as their volume matures.

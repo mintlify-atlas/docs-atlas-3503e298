@@ -1,0 +1,35 @@
+---
+title: Authentication
+description: Authentication requirements for bibliotheca API operations.
+---
+
+## Operations and Auth Requirements
+
+| Operation | Auth required |
+| --- | --- |
+| Search | No |
+| Fetch | No |
+| Download | No |
+| Publish | Yes — Bearer token |
+| Unpublish | Yes — Bearer token + ownership |
+| Advisories (write) | Yes — admin |
+
+## Bearer Token
+
+<Note>
+  Authenticated requests MUST include an `Authorization` header with a Bearer token:
+
+  ```
+  Authorization: Bearer <token>
+  ```
+
+  Tokens are issued by the bibliotheca. The exact token issuance and management process is defined by the bibliotheca operator.
+</Note>
+
+## Ownership Requirement for Unpublish
+
+Unpublishing a volume version requires that the authenticated publisher owns the scope (for scoped volumes) or the scopeless name. A token belonging to a different publisher cannot unpublish another publisher's volume.
+
+## Admin Requirement for Advisory Writes
+
+Creating a security advisory via `POST /api/v1/advisories` requires admin-level authorization. Standard publisher tokens are not sufficient for this operation.

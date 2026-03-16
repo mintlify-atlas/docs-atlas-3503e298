@@ -1,0 +1,124 @@
+---
+title: Package Identity Scheme
+description: Globally unique identifiers for volumes and components using purl-compatible shelf type identifiers.
+---
+
+All volumes and components must be globally identifiable. The identity scheme is aligned with the [Package URL (purl) specification](https://github.com/package-url/purl-spec) for interoperability with existing supply chain security tooling.
+
+## Volume identifiers
+
+Every volume has a unique identifier rooted in the `shelf` purl type. Two forms are supported depending on bibliotheca policy.
+
+**Scopeless identifier** (when the bibliotheca supports scopeless names):
+
+```
+pkg:shelf/<name>
+```
+
+**Scoped identifier:**
+
+```
+pkg:shelf/%40<scope>/<name>
+```
+
+The `%40` is the URL-encoded form of `@`, per purl encoding rules. In user-facing contexts (CLI, documentation), the decoded form `@scope/name` is used.
+
+| Field   | Description         | Constraints                                         | Required               |
+| ------- | ------------------- | --------------------------------------------------- | ---------------------- |
+| `scope` | Publisher namespace | Lowercase alphanumeric + hyphens. 1–64 characters.  | Per bibliotheca policy |
+| `name`  | Volume name         | Lowercase alphanumeric + hyphens. 1–128 characters. | Always                 |
+
+**Scope policy:** Bibliothecas define their own scope requirements. A bibliotheca may support scopeless identifiers for curated or trusted namespaces, or may require scopes for all volumes. Clients must support both forms.
+
+### Examples
+
+| Bibliotheca | purl form                              | User-facing form           |
+| ----------- | -------------------------------------- | -------------------------- |
+| Curated     | `pkg:shelf/search-toolkit`             | `search-toolkit`           |
+| Curated     | `pkg:shelf/github-provider`            | `github-provider`          |
+| Scoped      | `pkg:shelf/%40acme/research-pack`      | `@acme/research-pack`      |
+| Scoped      | `pkg:shelf/%40yunseo-kim/arxiv-search` | `@yunseo-kim/arxiv-search` |
+
+### Naming rules
+
+1. Name must consist only of lowercase ASCII letters, digits, and hyphens.
+2. Name must not start or end with a hyphen.
+3. Name must not contain consecutive hyphens.
+4. Scopeless names must be globally unique within the bibliotheca.
+5. Scoped names must be unique within their scope.
+6. Scope must be unique within the bibliotheca.
+
+## Version identifiers
+
+Versioned volumes follow [Semantic Versioning 2.0.0](https://semver.org/).
+
+**Format:**
+
+```
+pkg:shelf/<name>@<version>
+pkg:shelf/%40<scope>/<name>@<version>
+```
+
+**Examples:**
+
+```
+pkg:shelf/github-provider@1.2.0
+pkg:shelf/%40acme/research-pack@2.0.0-beta.1
+```
+
+## Component identifiers
+
+Components exported from a volume are addressable via the purl subpath field.
+
+**Format:**
+
+```
+pkg:shelf/<name>#<type>/<componentName>
+pkg:shelf/%40<scope>/<name>#<type>/<componentName>
+```
+
+| Field           | Description    | Constraints                                                        |
+| --------------- | -------------- | ------------------------------------------------------------------ |
+| `type`          | Component type | One of: `agent`, `skill`, `command`, `tool`, `hook`, `mcp-server`  |
+| `componentName` | Component name | Lowercase alphanumeric + hyphens. 1–128 characters.                |
+
+**Examples:**
+
+| purl form                                               | Description                                            |
+| ------------------------------------------------------- | ------------------------------------------------------ |
+| `pkg:shelf/github-provider#tool/create-issue`           | The `create-issue` tool from `github-provider`         |
+| `pkg:shelf/%40acme/research-pack#skill/summarize-paper` | The `summarize-paper` skill from `@acme/research-pack` |
+
+## Fully qualified references
+
+A fully qualified reference pins both version and component:
+
+```
+pkg:shelf/github-provider@2.1.0#tool/create-issue
+pkg:shelf/%40acme/research-pack@1.4.0#skill/summarize-paper
+```
+
+## purl integration
+
+The `shelf` purl type is defined as follows:
+
+| purl field   | Mapping                                               |
+| ------------ | ----------------------------------------------------- |
+| `type`       | `shelf`                                               |
+| `namespace`  | `%40<scope>` when scoped; absent when scopeless       |
+| `name`       | Volume name                                           |
+| `version`    | SemVer version string                                 |
+| `qualifiers` | Reserved for future use (e.g., `?repository_url=...`) |
+| `subpath`    | `<type>/<componentName>` for component references     |
+
+<Note>
+Shelf purl identifiers are compatible with SBOM standards (SPDX, CycloneDX), vulnerability databases (OSV, GitHub Advisory Database), and supply chain tools (Snyk, Dependabot, Grype).
+</Note>
+
+## Identifier resolution order
+
+When resolving a volume reference, clients follow this precedence:
+
+1. **Lockfile** — if present, use the pinned version.
+2. **Volume manifest** (`volume.toml`) — resolve version constraints declared in `[dependencies]`.
+3. **Registry index** — query configured bibliothecas in priority order.

@@ -1,80 +1,194 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quickstart
+description: Create and publish your first Agent Volume in minutes.
 ---
 
-## Get started in three steps
+An Agent Volume is a versioned package that exports one or more agent components — skills, tools, agents, commands, hooks, or MCP servers. This guide walks through creating a minimal volume, declaring components, and publishing it to a bibliotheca.
 
-Get your documentation site running locally and make your first customization.
+<Steps>
+  <Step title="Create the volume manifest">
+    Every volume requires a `volume.toml` file at its root. This is the package-level manifest, analogous to `package.json` (npm), `Cargo.toml` (Rust), or `pyproject.toml` (Python).
 
-### Step 1: Set up your local environment
+    Start with the minimal manifest for a single-component volume:
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    ```toml volume.toml
+    [volume]
+    schema = 1
+    name = "git-master"
+    version = "1.0.0"
+    description = "Advanced Git workflows"
+    license = "MIT"
+    role = "component"
 
-### Step 2: Deploy your changes
+    [[components]]
+    type = "skill"
+    name = "git-master"
+    entrypoint = "./SKILL.md"
+    ```
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    <Note>
+      The `schema` field must be `1`. Tooling will reject manifests with unrecognized schema versions.
+    </Note>
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    The required fields for every manifest are:
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    | Field         | Description                                          |
+    | ------------- | ---------------------------------------------------- |
+    | `schema`      | Manifest schema version. Currently `1`.              |
+    | `name`        | Volume identifier. Scopeless or `@scope/name`.       |
+    | `version`     | SemVer version string.                               |
+    | `description` | One-line summary. Max 256 characters.                |
+    | `license`     | SPDX license expression (e.g., `MIT`, `Apache-2.0`). |
+  </Step>
 
-### Step 3: Go live
+  <Step title="Declare components">
+    Components are declared as an array of tables in `volume.toml`. Each entry points to a file within the volume using a relative path from the volume root.
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    A multi-component volume exporting a skill, a tool, and an MCP server:
+
+    ```toml volume.toml
+    [[components]]
+    type = "skill"
+    name = "summarize-paper"
+    entrypoint = "./skills/summarize-paper/SKILL.md"
+    description = "Summarize academic papers with structured extraction"
+
+    [[components]]
+    type = "tool"
+    name = "arxiv-search"
+    entrypoint = "./tools/arxiv-search.json"
+    description = "Search arXiv for papers by query, author, or category"
+
+    [[components]]
+    type = "mcp-server"
+    name = "research-mcp"
+    entrypoint = "./mcp/research-server.json"
+    description = "MCP server providing research tool endpoints"
+    ```
+
+    The six valid component types are: `agent`, `skill`, `command`, `tool`, `hook`, and `mcp-server`.
+
+    <Warning>
+      Component names must be unique within a volume across all types. Every declared component must have a valid entrypoint file at the specified path — tooling will reject the manifest otherwise.
+    </Warning>
+
+    <Tip>
+      For a single-component volume, you can place the entrypoint file directly at the volume root (e.g., `./SKILL.md`) rather than in a subdirectory.
+    </Tip>
+  </Step>
+
+  <Step title="Understand the directory structure">
+    The recommended layout for a volume is:
+
+    ```
+    volume-root/
+    ├── volume.toml
+    ├── README.md
+    ├── LICENSE
+    ├── agents/
+    ├── skills/
+    ├── commands/
+    ├── tools/
+    ├── hooks/
+    ├── mcp/
+    └── scripts/
+    ```
+
+    Each component type has a corresponding subdirectory. The `entrypoint` path in `volume.toml` must resolve to a real file within this structure.
+
+    <Note>
+      Component-level manifests — such as `SKILL.md` frontmatter per the Agent Skills specification — coexist with `volume.toml`. The volume manifest governs the package; component manifests govern individual components.
+    </Note>
+  </Step>
+
+  <Step title="Publish the volume">
+    To publish your volume to a conforming bibliotheca, send the volume archive to the Publish endpoint:
+
+    ```
+    POST /api/v1/volumes/{name}
+    POST /api/v1/volumes/@{scope}/{name}
+    Authorization: Bearer <token>
+    Content-Type: application/octet-stream
+    ```
+
+    Publishing requires a Bearer token. The bibliotheca computes the SHA-256 content hash server-side at publish time and enforces version immutability — once a version is published, its content cannot change.
+
+    <Warning>
+      Version numbers are immutable once published. Even after unpublishing, the version number is tombstoned and cannot be reused. Plan your versioning using Semantic Versioning 2.0.0.
+    </Warning>
+
+    After publishing, the volume is fetchable and the response includes the integrity hash and download URL:
+
+    ```json
+    {
+      "name": "research-agent-pack",
+      "version": "1.4.0",
+      "integrity": "sha256:a3f2b8c...",
+      "dist": {
+        "tarball": "https://cdn.example.com/volumes/research-agent-pack/1.4.0.tar.gz",
+        "source": "cdn"
+      }
+    }
+    ```
+  </Step>
+
+  <Step title="Reference the volume using purl identifiers">
+    All volumes and components are globally identifiable using [Package URL (purl)](https://github.com/package-url/purl-spec) identifiers with the `shelf` type.
+
+    **Volume identifiers:**
+
+    | Form      | purl                              | User-facing           |
+    | --------- | --------------------------------- | --------------------- |
+    | Scopeless | `pkg:shelf/search-toolkit`        | `search-toolkit`      |
+    | Scoped    | `pkg:shelf/%40acme/research-pack` | `@acme/research-pack` |
+    | Versioned | `pkg:shelf/github-provider@1.2.0` | `github-provider@1.2.0` |
+
+    **Component identifiers** use the purl subpath to address a specific component within a volume:
+
+    ```
+    pkg:shelf/github-provider#tool/create-issue
+    pkg:shelf/%40acme/research-pack#skill/summarize-paper
+    ```
+
+    **Fully qualified references** pin both version and component:
+
+    ```
+    pkg:shelf/github-provider@2.1.0#tool/create-issue
+    pkg:shelf/%40acme/research-pack@1.4.0#skill/summarize-paper
+    ```
+
+    To declare a dependency on another volume, add it to `[dependencies]` in your `volume.toml`:
+
+    ```toml volume.toml
+    [dependencies]
+    "search-toolkit" = "^2.0.0"
+    "@acme/github-provider" = ">=1.5.0, <3.0.0"
+    ```
+
+    To declare a dependency on a specific component from another volume, use `[component-dependencies]`:
+
+    ```toml volume.toml
+    [component-dependencies]
+    "review-agent" = [
+      "pkg:shelf/github-provider#tool/read-pr",
+      "pkg:shelf/github-provider#tool/comment-pr",
+      "pkg:shelf/%40acme/search-pack#skill/code-search",
+    ]
+    ```
+
+    <Tip>
+      Component-level dependencies automatically imply volume-level dependencies. You do not need to duplicate the entry in both `[dependencies]` and `[component-dependencies]`.
+    </Tip>
+  </Step>
+</Steps>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Volume manifest reference" icon="file-code" href="/concepts/volume-manifest">
+    Complete schema for `volume.toml`, including all optional fields for runtime compatibility, permissions, provenance, and environment requirements.
+  </Card>
+  <Card title="Component types" icon="puzzle-piece" href="/concepts/component-types">
+    Detailed semantics for all six component types: Agent, Skill, Command, Tool, Hook, and MCP Server.
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>
